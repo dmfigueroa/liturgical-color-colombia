@@ -1,0 +1,86 @@
+name: Container
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Build application
+        run: npm run build
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: redhat-actions/podman-login@v1
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build OCI image
+        run: |
+          podman build \
+            --format=oci \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            -t "$IMAGE:sha-$GITHUB_SHA" \
+            -f Containerfile .
+
+      - name: Tag main image
+        if: github.ref == 'refs/heads/main'
+        run: podman tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:latest"
+
+      - name: Tag release image
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: podman tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:${GITHUB_REF_NAME#v}"
+
+      - name: Push image
+        if: github.event_name != 'pull_request'
+        run: |
+          podman push "$IMAGE:sha-$GITHUB_SHA"
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            podman push "$IMAGE:latest"
+          fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            podman push "$IMAGE:${GITHUB_REF_NAME#v}"
+          fi
