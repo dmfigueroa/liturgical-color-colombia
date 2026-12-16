@@ -1,27 +1,20 @@
-FROM node:24-alpine AS build
+FROM docker.io/library/rust:1.94-alpine AS build
+RUN apk add --no-cache musl-dev
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY tsconfig.json tsconfig.build.json ./
+COPY Cargo.toml Cargo.lock clippy.toml ./
 COPY src ./src
-RUN npm run build
+RUN cargo build --release --locked
 
-FROM node:24-alpine AS production-dependencies
+FROM docker.io/library/alpine:3.21 AS runtime
+ENV HOST=0.0.0.0 PORT=3000 DATA_DIR=/data LOG_LEVEL=info
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
-
-FROM node:24-alpine AS runtime
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DATA_DIR=/data
-WORKDIR /app
-COPY --from=production-dependencies /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY package.json ./
-RUN mkdir /data && chown node:node /data
-USER node
+RUN addgroup -S app && adduser -S -G app app \
+  && mkdir /data && chown app:app /data
+COPY --from=build /app/target/release/liturgical-color-colombia /usr/local/bin/liturgical-color-colombia
+USER app
 EXPOSE 3000
 VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+  CMD ["/usr/local/bin/liturgical-color-colombia", "healthcheck"]
 STOPSIGNAL SIGTERM
-CMD ["node", "dist/server.js"]
+CMD ["/usr/local/bin/liturgical-color-colombia"]
