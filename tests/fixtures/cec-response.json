@@ -1,0 +1,37 @@
+{
+  "message": "La operación fue exitosa",
+  "code": 200,
+  "success": true,
+  "data": [
+    {
+      "fecha": "2026-08-19",
+      "tiempo_liturgico": "II TIEMPO ORDINARIO",
+      "celebracion": "Feria o Memoria libre",
+      "nombre_celebracion": "null",
+      "colores_dia": "Verde o Blanco",
+      "color_2": "BLANCO",
+      "color_css": "#08803a",
+      "oficio": "<h2>Oficio</h2><p>Ferial o de las Memorias libres; Salt. 4ª semana</p>",
+      "celebracion_santo": "[{\"idsanto\":\"135\",\"nombresanto\":\"San Juan Eudes\"},{\"idsanto\":\"136\",\"nombresanto\":\"San Ezequiel Moreno Díaz\"}]"
+    },
+    {
+      "fecha": "2026-08-22",
+      "tiempo_liturgico": "II TIEMPO ORDINARIO",
+      "celebracion": "Memoria obligatoria",
+      "nombre_celebracion": "null",
+      "colores_dia": "Blanco",
+      "color_css": "#ebddb0",
+      "oficio": "<h2>Oficio</h2><p>De la Memoria obligatoria; Salt. 4ª semana<br>Primeras Vísperas del domingo.</p>",
+      "celebracion_santo": "[{\"idsanto\":\"139\",\"nombresanto\":\"Bienaventurada Virgen María\"}]"
+    },
+    {
+      "fecha": "2026-08-29",
+      "tiempo_liturgico": "II TIEMPO ORDINARIO",
+      "celebracion": "Memoria obligatoria",
+      "colores_dia": "Rojo",
+      "color_css": "#bb1705",
+      "oficio": "<h2>Oficio</h2><p>De la Memoria obligatoria; Salt. 1ª semana.<br>Primeras Vísperas del domingo.</p>",
+      "celebracion_santo": "[{\"idsanto\":\"147\",\"nombresanto\":\"Martirio de san Juan Bautista\"}]"
+    }
+  ]
+}
