@@ -8,10 +8,10 @@ RUN cargo build --release --locked
 FROM docker.io/library/alpine:3.21 AS runtime
 ENV HOST=0.0.0.0 PORT=3000 DATA_DIR=/data LOG_LEVEL=info
 WORKDIR /app
-RUN addgroup -S app && adduser -S -G app app \
-  && mkdir /data && chown app:app /data
+RUN addgroup -g 1000 app && adduser -D -u 1000 -G app app \
+  && mkdir /data && chown 1000:1000 /data
 COPY --from=build /app/target/release/liturgical-color-colombia /usr/local/bin/liturgical-color-colombia
-USER app
+USER 1000:1000
 EXPOSE 3000
 VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
