@@ -177,7 +177,18 @@ fn run_healthcheck() -> ExitCode {
     }
 }
 
+fn bind_host(host: &str) -> &str {
+    match host
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'))
+    {
+        Some(inner) if inner.contains(':') => inner,
+        _ => host,
+    }
+}
+
 async fn bind_listener(host: &str, port: u16) -> std::io::Result<TcpListener> {
+    let host = bind_host(host);
     match TcpListener::bind((host, port)).await {
         Ok(listener) => Ok(listener),
         Err(err) if host == "::" => {
@@ -208,5 +219,34 @@ async fn wait_for_shutdown_signal() {
     tokio::select! {
         () = ctrl_c => {}
         () = terminate => {}
+    }
+}
+
+#[cfg(test)]
+mod bind_tests {
+    use super::{bind_host, bind_listener};
+
+    #[test]
+    fn strips_optional_ipv6_brackets() {
+        assert_eq!(bind_host("[::]"), "::");
+        assert_eq!(bind_host("[::1]"), "::1");
+        assert_eq!(bind_host("::"), "::");
+        assert_eq!(bind_host("::1"), "::1");
+        assert_eq!(bind_host("0.0.0.0"), "0.0.0.0");
+        assert_eq!(bind_host("localhost"), "localhost");
+        assert_eq!(bind_host("[localhost]"), "[localhost]");
+    }
+
+    #[tokio::test]
+    async fn binds_bracketed_ipv6_hosts() {
+        for host in ["[::]", "[::1]", "::", "::1"] {
+            let listener = bind_listener(host, 0)
+                .await
+                .unwrap_or_else(|err| panic!("bind {host}: {err}"));
+            let addr = listener.local_addr().expect("local addr");
+            if bind_host(host) == "::1" {
+                assert!(addr.ip().is_loopback());
+            }
+        }
     }
 }
