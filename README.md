@@ -17,12 +17,14 @@ Transport, CEC DTO validation, normalization, domain types, persistence, refresh
 Rust 1.85 or later is required (CI builds with 1.94.0).
 
 ```bash
-cp .env.example .env
-# Fill in ORDO_API_KEY and ORDO_API_TOKEN.
 cargo test --locked
 cargo build --release --locked
+cp .env.example .env
+# Fill in ORDO_API_KEY and ORDO_API_TOKEN before starting the server.
 cargo run -- serve
 ```
+
+`ORDO_API_KEY` and `ORDO_API_TOKEN` are runtime secrets. `cargo test`, `cargo build`, and the container image build succeed without them. `serve` and `refresh` exit immediately if either value is missing or empty.
 
 The binary reads `.env` if present without overriding existing environment variables. Subcommands:
 
@@ -32,19 +34,19 @@ The binary reads `.env` if present without overriding existing environment varia
 
 ## Configuration
 
-| Variable          | Required | Default               |
-| ----------------- | -------- | --------------------- |
-| `ORDO_API_KEY`    | yes      | none                  |
-| `ORDO_API_TOKEN`  | yes      | none                  |
-| `ORDO_API_URL`    | no       | observed CEC endpoint |
-| `ORDO_API_NAME`   | no       | `APP-ORDO`            |
-| `ORDO_TIMEOUT_MS` | no       | `15000`               |
-| `DATA_DIR`        | no       | `/data`               |
-| `HOST`            | no       | `0.0.0.0`             |
-| `PORT`            | no       | `3000`                |
-| `LOG_LEVEL`       | no       | `info`                |
+| Variable          | Required at runtime | Default               |
+| ----------------- | ------------------- | --------------------- |
+| `ORDO_API_KEY`    | yes                 | none                  |
+| `ORDO_API_TOKEN`  | yes                 | none                  |
+| `ORDO_API_URL`    | no                  | observed CEC endpoint |
+| `ORDO_API_NAME`   | no                  | `APP-ORDO`            |
+| `ORDO_TIMEOUT_MS` | no                  | `15000`               |
+| `DATA_DIR`        | no                  | `/data`               |
+| `HOST`            | no                  | `::`                  |
+| `PORT`            | no                  | `3000`                |
+| `LOG_LEVEL`       | no                  | `info`                |
 
-Secrets are sent only in upstream request headers. They are never included in public responses or structured log fields. Keep `.env` out of version control.
+Secrets are read when the process starts and sent only in upstream request headers. They are never included in public responses or structured log fields. Keep `.env` out of version control. Pass these values as container runtime environment variables.
 
 ## CEC provider and normalization
 
@@ -87,6 +89,8 @@ cargo test --locked
 cargo build --release --locked
 ```
 
+These commands do not need `ORDO_API_KEY` or `ORDO_API_TOKEN`.
+
 Tests cover color and First Vespers normalization, malformed CEC values, calculated bounds and sorting, restart persistence, refresh failure and coalescing behavior, configuration and scheduler behavior, and all public HTTP endpoints including conditional requests.
 
 ## Podman
@@ -100,4 +104,6 @@ podman run --rm -p 3000:3000 \
   liturgical-calendar-colombia
 ```
 
-The production image is multi-stage, copies only the stripped release binary into `alpine:3.21`, runs as the non-root `app` user, probes health with the binary's `healthcheck` subcommand, and handles `SIGTERM`. Mount `/data` persistently to preserve availability across restarts and temporary CEC outages.
+The image build does not take `ORDO_API_KEY` or `ORDO_API_TOKEN`. Supply them when the container starts.
+
+The production image is multi-stage, copies only the stripped release binary into `alpine:3.21`, installs `curl` for platform HTTP healthchecks, runs as the non-root `app` user, probes health with the binary's `healthcheck` subcommand, and handles `SIGTERM`. The default listen address is `::`, so probes to `localhost` reach the process over IPv6 or IPv4. Mount `/data` persistently to preserve availability across restarts and temporary CEC outages.

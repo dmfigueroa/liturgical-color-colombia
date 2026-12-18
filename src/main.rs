@@ -80,17 +80,25 @@ async fn run_server() -> ExitCode {
         CalendarRefreshScheduler::new(Arc::clone(&services.refresh)).spawn(shutdown_rx);
 
     let router = build_router(services.calendars);
-    let bind_addr = format!("{}:{}", config.host, config.port);
-    let listener = match TcpListener::bind(&bind_addr).await {
+    let listener = match bind_listener(&config.host, config.port).await {
         Ok(listener) => listener,
         Err(err) => {
-            tracing::error!(addr = %bind_addr, error = %err, "failed to bind TCP listener");
+            tracing::error!(
+                host = %config.host,
+                port = config.port,
+                error = %err,
+                "failed to bind TCP listener"
+            );
             let _ = shutdown_tx.send(true);
             let _ = scheduler_handle.await;
             return ExitCode::FAILURE;
         }
     };
 
+    let bind_addr = match listener.local_addr() {
+        Ok(addr) => addr.to_string(),
+        Err(_) => format!("{}:{}", config.host, config.port),
+    };
     tracing::info!(addr = %bind_addr, "listening");
 
     let serve_result = axum::serve(listener, router)
@@ -166,6 +174,17 @@ fn run_healthcheck() -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
+    }
+}
+
+async fn bind_listener(host: &str, port: u16) -> std::io::Result<TcpListener> {
+    match TcpListener::bind((host, port)).await {
+        Ok(listener) => Ok(listener),
+        Err(err) if host == "::" => {
+            tracing::warn!(error = %err, "IPv6 bind failed, falling back to 0.0.0.0");
+            TcpListener::bind(("0.0.0.0", port)).await
+        }
+        Err(err) => Err(err),
     }
 }
 

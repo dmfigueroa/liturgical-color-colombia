@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use thiserror::Error;
 use url::Url;
 
-pub const DEFAULT_HOST: &str = "0.0.0.0";
+pub const DEFAULT_HOST: &str = "::";
 pub const DEFAULT_PORT: u16 = 3000;
 pub const DEFAULT_DATA_DIR: &str = "/data";
 pub const DEFAULT_LOG_LEVEL: &str = "info";
