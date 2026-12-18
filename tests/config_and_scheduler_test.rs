@@ -24,7 +24,7 @@ fn loads_config_defaults_and_rejects_missing_credentials() {
     valid.insert("ORDO_API_KEY".to_owned(), "key".to_owned());
     valid.insert("ORDO_API_TOKEN".to_owned(), "token".to_owned());
     let cfg = AppConfig::from_map(&valid).unwrap();
-    assert_eq!(cfg.host, "0.0.0.0");
+    assert_eq!(cfg.host, "::");
     assert_eq!(cfg.port, 3000);
     assert_eq!(cfg.data_dir.to_str().unwrap(), "/data");
     assert_eq!(cfg.log_level, "info");
